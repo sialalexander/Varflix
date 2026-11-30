@@ -164,6 +164,8 @@ public class RequirementsVariabilityExtractorTester {
 
         System.out.println("\n-------------------------------------------------------------------------");
         System.out.println("Start [SimilarityNetworkCalculator_Scenario_Pairs]");
+        System.out.println("*NOTE: The following tests use also the existing set of 30 requirements.");
+
         runSpecificTest("TEST 1: High Similarity (Related but not identical)", createHighSimilarityData(), lang);
         runSpecificTest("TEST 2: Identical Requirements", createIdenticalData(), lang);
         runSpecificTest("TEST 3: Very Different Requirements", createVeryDifferentData(), lang);

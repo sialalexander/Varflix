@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -192,19 +193,23 @@ public class RequirementsVariabilityExtractor<V extends IVariant, E extends IVar
     }
 
     /**
-     * Description: Detects the language of the provided text based on common German articles.
+     * Description: Detects the language of the provided text using a precompiled regex for German articles,
+     * function words, and umlauts.
      *
      * @param text The text input to be analyzed for language detection.
      * @return The detected Language enum (Language.GERMAN or Language.ENGLISH).
      */
-    //TODO optimize this method (e.g., use a trie or regex)
     private Language detectLanguage(String text) {
-        if (text == null || text.isEmpty()) return Language.ENGLISH;
+        final Pattern GERMAN_INDICATOR_PATTERN = Pattern.compile(
+                "(?iu)\\b(der|die|das|den|dem|des|und|wird|werden|bei|wenn|nicht)\\b|[äöüß]"
+        );
 
-        String lowerText = " " + text.toLowerCase() + " ";
-        if (lowerText.contains(" die ") || lowerText.contains(" der ") || lowerText.contains(" das ")) {
-            return Language.GERMAN;
+
+        if (text == null || text.isBlank()) {
+            return Language.ENGLISH;
         }
-        return Language.ENGLISH;
+        return GERMAN_INDICATOR_PATTERN.matcher(text).find()
+                ? Language.GERMAN
+                : Language.ENGLISH;
     }
 }
