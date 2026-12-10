@@ -1,0 +1,18 @@
+REQ-01;Bei Dunkelheit aktiviert der Lichtsensor die Beleuchtung mit Frontlicht und Rücklicht automatisch.
+REQ-02;Durch Drücken der Lichttaste am Lenker wird die Beleuchtung mit Frontlicht und Rücklicht manuell aktiviert.
+REQ-03;Bei aktiver Beleuchtung reguliert der Lichtsensor die Helligkeit von Frontlicht und Rücklicht automatisch.
+REQ-04;Nach dem Abstellen des Fahrrads bleibt die Beleuchtung mit Frontlicht und Rücklicht als Standlicht aktiv.
+TRG-10;Sinkt der Ladestand des Akkus unter zehn Prozent, reduziert das System die Motorunterstützung automatisch!
+TRG-11;Während des Ladevorgangs des Akkus deaktiviert das System die Motorunterstützung aus Sicherheitsgründen.
+REQ-07;Übersteigt die Temperatur des Akkus den kritischen Grenzwert, drosselt das System die Motorunterstützung.
+REQ-08;Auf dem Display zeigt das System den aktuellen Ladestand des Akkus und die gewählte Stufe der Motorunterstützung an.
+REQ-09;Die mechanische Kettenschaltung wechselt den Gang bei Betätigung des Schalthebels am Lenker.
+REQ-10;Nach jedem Schaltvorgang zeigt die mechanische Kettenschaltung den eingelegten Gang am Lenker an.
+REQ-11;Unter hoher Last am Antrieb verhindert die mechanische Kettenschaltung den Wechsel in einen niedrigeren Gang.
+REQ-15;Bei unerlaubter Bewegung im geparkten Zustand löst die Alarmanlage des Diebstahlschutzes einen akustischen Alarm aus.
+REQ-16;Wird durch die Alarmanlage ein Alarm ausgelöst, sendet das GPS Modul die Position des Diebstahlschutzes an die App.
+REQ-17;Über die App kann der Benutzer den Alarm und die Alarmanlage des Diebstahlschutzes aus der Ferne entscharfen.
+REQ-18;Nach dreissig Sekunden ohne weitere Bewegung beendet die Alarmanlage des Diebstahlschutzes den akustischen Alarm automatisch.
+REQ-50;Das Navigationssystem berechnet die optimale Route und zeigt Abbiegehinweise auf dem Farbdisplay an.
+REQ-51;Bei Abweichung von der geplanten Route berechnet das Navigationssystem automatisch eine neue Route auf dem Farbdisplay.
+REQ-52;Vor Fahrtantritt lädt das Navigationssystem gespeicherte Touren mit geplanter Route auf das Farbdisplay.

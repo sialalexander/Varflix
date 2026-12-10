@@ -1,0 +1,11 @@
+REQ-01;Bei Dunkelheit aktiviert der Lichtsensor die Beleuchtung mit Frontlicht und Rücklicht automatisch.
+REQ-02;Durch Drücken der Lichttaste am Lenker wird die Beleuchtung mit Frontlicht und Rücklicht manuell aktiviert.
+REQ-03;Bei aktiver Beleuchtung reguliert der Lichtsensor die Helligkeit von Frontlicht und Rücklicht automatisch.
+REQ-04;Nach dem Abstellen des Fahrrads bleibt die Beleuchtung mit Frontlicht und Rücklicht als Standlicht aktiv.
+REQ-05;Sinkt der Ladestand des Akkus unter zehn Prozent, reduziert das System die Motorunterstützung automatisch.
+REQ-06;Während des Ladevorgangs des Akkus deaktiviert das System die Motorunterstützung aus Sicherheitsgründen.
+REQ-07;Übersteigt die Temperatur des Akkus den kritischen Grenzwert, drosselt das System die Motorunterstützung.
+REQ-08;Auf dem Display zeigt das System den aktuellen Ladestand des Akkus und die gewählte Stufe der Motorunterstützung an.
+REQ-09;Die mechanische Kettenschaltung wechselt den Gang bei Betätigung des Schalthebels am Lenker.
+REQ-10;Nach jedem Schaltvorgang zeigt die mechanische Kettenschaltung den eingelegten Gang am Lenker an.
+REQ-11;Unter hoher Last am Antrieb verhindert die mechanische Kettenschaltung den Wechsel in einen niedrigeren Gang.

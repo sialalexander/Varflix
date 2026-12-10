@@ -1,0 +1,18 @@
+REQ-01;Bei Dunkelheit aktiviert der Lichtsensor die Beleuchtung mit Frontlicht und Rücklicht automatisch.
+REQ-02;Durch Drücken der Lichttaste am Lenker wird die Beleuchtung mit Frontlicht und Rücklicht manuell aktiviert.
+REQ-03;Bei aktiver Beleuchtung reguliert der Lichtsensor die Helligkeit von Frontlicht und Rücklicht automatisch.
+REQ-04;Nach dem Abstellen des Fahrrads bleibt die Beleuchtung mit Frontlicht und Rücklicht als Standlicht aktiv.
+CRG-20;Sinkt der Ladestand des Akkus unter zehn Prozent,   reduziert das System die Motorunterstützung automatisch.
+REQ-06;Während des Ladevorgangs des Akkus deaktiviert das System die Motorunterstützung aus Sicherheitsgründen.
+REQ-07;Übersteigt die Temperatur des Akkus den kritischen Grenzwert, drosselt das System die Motorunterstützung.
+REQ-08;Auf dem Display zeigt das System den aktuellen Ladestand des Akkus und die gewählte Stufe der Motorunterstützung an.
+REQ-12;Die elektronische Nabenschaltung wechselt den Gang bei jedem Schaltvorgang abhängig von der Geschwindigkeit.
+REQ-13;Nach jedem Schaltvorgang zeigt die elektronische Nabenschaltung den eingelegten Gang im Display an.
+REQ-14;Beim Anhalten am Antrieb wechselt die elektronische Nabenschaltung automatisch in einen niedrigen Gang.
+REQ-15;Bei unerlaubter Bewegung im geparkten Zustand löst die Alarmanlage des Diebstahlschutzes einen akustischen Alarm aus.
+REQ-16;Wird durch die Alarmanlage ein Alarm ausgelöst, sendet das GPS Modul die Position des Diebstahlschutzes an die App.
+REQ-17;Über die App kann der Benutzer den Alarm und die Alarmanlage des Diebstahlschutzes aus der Ferne entscharfen.
+REQ-18;Nach dreissig Sekunden ohne weitere Bewegung beendet die Alarmanlage des Diebstahlschutzes den akustischen Alarm automatisch.
+REQ-50;Die elektrische Rückfahrhilfe unterstützt das Rangieren des beladenen Lastenrads bei niedriger Geschwindigkeit.
+REQ-53;Durch Gedrückthalten der Taste unterstützt die elektrische Rückfahrhilfe den Motor beim rückwärts Rangieren des Lastenrads.
+REQ-54;Überschreitet das Lastenrad beim Rangieren eine Geschwindigkeit von sechs Kilometern pro Stunde, beendet die Rückfahrhilfe die Unterstützung.
