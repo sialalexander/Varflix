@@ -64,7 +64,7 @@ public class HACClusterer {
             return List.of(new ClusterNode(0, List.of(requirementIds.get(0)), 0.0));
         }
 
-        // 1. Convert similarity [0..1] to distance [0..1]
+        // 1. Convert similarity [0..1] to distance [1..0]
         double[][] distMatrix = new double[n][n];
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
@@ -287,18 +287,18 @@ public class HACClusterer {
 
         for (InternalCluster ownCluster : clusters) {
             if (ownCluster.memberIndices.size() <= 1) {
-                // Singletons bekommen 0.0 -> verhindert Zersplitterung in Einzelcluster
+                // Singletons get 0.0 -> prevents fragmentation into single clusters
                 continue;
             }
             for (int i : ownCluster.memberIndices) {
-                // a(i): durchschnittliche Distanz innerhalb des eigenen Clusters
+                // a(i): average distance within its own cluster
                 double a = 0.0;
                 for (int other : ownCluster.memberIndices) {
                     if (i != other) a += distMatrix[i][other];
                 }
                 a /= (ownCluster.memberIndices.size() - 1);
 
-                // b(i): kleinste durchschnittliche Distanz zu einem fremden Cluster
+                // b(i): smallest average distance to another cluster
                 double b = Double.MAX_VALUE;
                 for (InternalCluster otherCluster : clusters) {
                     if (otherCluster == ownCluster) continue;
@@ -316,7 +316,7 @@ public class HACClusterer {
                 }
             }
         }
-        // Auf [0, 1] verschieben, damit normalizeArray sauber funktioniert
+        // Shift to [0, 1] so normalizeArray works properly
         return Math.max(0.0, totalSilhouette / n);
     }
 
