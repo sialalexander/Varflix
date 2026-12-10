@@ -17,6 +17,11 @@ import java.util.stream.Collectors;
  */
 public class FeatureModelGenerator {
 
+    // Retained NLP context and naming registry to support dynamic feature naming when splitting mixed clusters
+    private Map<String, NLPResult> nlpResults;
+    private WordWeighting wordWeighting;
+    private Set<String> usedNames;
+
     /**
      * Description: Assigns descriptive feature names to clusters and constructs the root Feature Tree (F-R Mapping).
      *
@@ -28,21 +33,18 @@ public class FeatureModelGenerator {
     public ClusterNode buildFeatureTree(List<ClusterNode> clusters,
                                         Map<String, NLPResult> nlpResults,
                                         WordWeighting wordWeighting) {
+        // Store NLP context and naming set as instance fields for subsequent cluster splitting
+        this.nlpResults = nlpResults;
+        this.wordWeighting = wordWeighting;
+        this.usedNames = new HashSet<>();
+
         ClusterNode root = new ClusterNode(0, Collections.emptyList(), 1.0);
         root.setFeatureName("SystemRoot");
         root.setVariabilityType(VariabilityType.MANDATORY);
 
-        Set<String> usedNames = new HashSet<>();
-
         for (ClusterNode cluster : clusters) {
-            String baseName = generateFeatureName(cluster.getRequirementIds(), nlpResults, wordWeighting);
-            String uniqueName = baseName;
-            int suffix = 2;
-            while (usedNames.contains(uniqueName)) {
-                uniqueName = baseName + "_" + suffix++;
-            }
-            usedNames.add(uniqueName);
-            cluster.setFeatureName(uniqueName);
+            // Extracted unique feature naming into a reusable helper method
+            assignUniqueName(cluster);
             root.addChild(cluster);
         }
 
@@ -60,6 +62,42 @@ public class FeatureModelGenerator {
     public void evaluateVariabilityHeuristics(ClusterNode featureRoot,
                                               Map<String, Set<String>> requirementToVariantsMap,
                                               Set<String> allVariantNames) {
+        // 0. Split mixed clusters whose requirements belong to different variant sets to isolate optional sub-features and alternative candidates
+        int nextClusterId = featureRoot.getChildren().stream()
+                .mapToInt(ClusterNode::getClusterId)
+                .max()
+                .orElse(0) + 1;
+
+        List<ClusterNode> refinedFeatures = new ArrayList<>();
+        Map<ClusterNode, Integer> originClusterId = new IdentityHashMap<>();
+
+        for (ClusterNode cluster : featureRoot.getChildren()) {
+            Map<Set<String>, List<String>> reqsByVariants = new LinkedHashMap<>();
+            for (String reqId : cluster.getRequirementIds()) {
+                Set<String> reqVariants = requirementToVariantsMap.getOrDefault(reqId, Collections.emptySet());
+                reqsByVariants.computeIfAbsent(reqVariants, k -> new ArrayList<>()).add(reqId);
+            }
+
+            if (reqsByVariants.size() <= 1) {
+                refinedFeatures.add(cluster);
+            } else {
+                if (usedNames != null) {
+                    usedNames.remove(cluster.getFeatureName());
+                }
+                for (List<String> subReqIds : reqsByVariants.values()) {
+                    ClusterNode subNode = new ClusterNode(nextClusterId++, subReqIds, 1.0);
+                    assignUniqueName(subNode);
+                    refinedFeatures.add(subNode);
+                    originClusterId.put(subNode, cluster.getClusterId());
+                }
+            }
+        }
+
+        featureRoot.getChildren().clear();
+        for (ClusterNode refined : refinedFeatures) {
+            featureRoot.addChild(refined);
+        }
+
         List<ClusterNode> features = featureRoot.getChildren();
 
         // 1. Compute Feature-to-Variant (F-V) mapping and classify Mandatory vs. Optional
@@ -87,11 +125,14 @@ public class FeatureModelGenerator {
                 ClusterNode fA = optionalFeatures.get(i);
                 ClusterNode fB = optionalFeatures.get(j);
 
+                // Ensure Alternative (XOR) pairing only applies to sub-features split from the same semantic origin cluster
+                boolean sameOrigin = originClusterId.containsKey(fA)
+                        && Objects.equals(originClusterId.get(fA), originClusterId.get(fB));
                 boolean disjoint = Collections.disjoint(fA.getVariants(), fB.getVariants());
                 Set<String> union = new HashSet<>(fA.getVariants());
                 union.addAll(fB.getVariants());
 
-                if (disjoint && union.equals(allVariantNames)) {
+                if (sameOrigin && disjoint && union.equals(allVariantNames)) {
                     fA.setVariabilityType(VariabilityType.ALTERNATIVE);
                     fB.setVariabilityType(VariabilityType.ALTERNATIVE);
                 }
@@ -153,6 +194,29 @@ public class FeatureModelGenerator {
         }
 
         return groups;
+    }
+
+    /**
+     * Description: Assigns a unique, domain-derived feature label to a cluster or split sub-cluster node.
+     *
+     * @param node ClusterNode whose feature name should be generated and registered.
+     */
+    private void assignUniqueName(ClusterNode node) {
+        String baseName = (nlpResults != null && wordWeighting != null)
+                ? generateFeatureName(node.getRequirementIds(), nlpResults, wordWeighting)
+                : "Feature_" + String.join("_", node.getRequirementIds());
+
+        if (usedNames == null) {
+            usedNames = new HashSet<>();
+        }
+
+        String uniqueName = baseName;
+        int suffix = 2;
+        while (usedNames.contains(uniqueName)) {
+            uniqueName = baseName + "_" + suffix++;
+        }
+        usedNames.add(uniqueName);
+        node.setFeatureName(uniqueName);
     }
 
     /**
