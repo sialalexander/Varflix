@@ -6,3 +6,4 @@ REQ-47;Druck auf die Richtungstaste links des elektrischen Aussenspiegels bewirk
 REQ-48;Druck auf die Richtungstaste rechts des elektrischen Aussenspiegels bewirkt, dass sich der Aussenspiegel nach rechts bewegt. Dies funktioniert nur, wenn der Aussenspiegel Bewegungsspielraum nach rechts hat.
 REQ-49;Druck auf die Richtungstaste oben des elektrischen Aussenspiegels bewirkt, dass sich der Aussenspiegel nach oben bewegt. Dies funktioniert nur, wenn der Aussenspiegel Bewegungsspielraum nach oben hat.
 REQ-50;Druck auf die Richtungstaste unten des elektrischen Aussenspiegels bewirkt, dass sich der Aussenspiegel nach unten bewegt. Dies funktioniert nur, wenn der Aussenspiegel Bewegungsspielraum nach unten hat.
+REQ-60;Bei einer Außentemperatur unter drei Grad wird eine Glättewarnung im Display angezeigt.

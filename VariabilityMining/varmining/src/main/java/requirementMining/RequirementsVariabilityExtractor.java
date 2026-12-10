@@ -47,7 +47,9 @@ public class RequirementsVariabilityExtractor<V extends IVariant, E extends IVar
         // 0. Load requirements and Requirement-to-Variant (R-V) mapping
         Map<String, String> requirementsMap = new LinkedHashMap<>();
         Map<String, Set<String>> reqToVariantsMap = new LinkedHashMap<>();
-        loadRequirementsAndVariants(Paths.get(source), requirementsMap, reqToVariantsMap);
+        // Track original variant-specific ReqIDs per canonical requirement (canonicalId -> (variantName -> rawId))
+        Map<String, Map<String, String>> canonicalToVariantIds = new LinkedHashMap<>();
+        loadRequirementsAndVariants(Paths.get(source), requirementsMap, reqToVariantsMap, canonicalToVariantIds);
 
         if (requirementsMap.isEmpty()) {
             return List.of();
@@ -90,11 +92,13 @@ public class RequirementsVariabilityExtractor<V extends IVariant, E extends IVar
         modelGenerator.evaluateVariabilityHeuristics(featureRoot, reqToVariantsMap, allVariantNames);
 
         // 5. Create variability groups, store elements, and generate pcm.csv
+        // Pass canonicalToVariantIds so each RequirementVariability retains per-variant source IDs
         List<RequirementVariabilityGroup> groups = modelGenerator.createVariabilityGroups(
                 featureRoot,
                 requirementsMap,
                 nlpMap,
-                variantLookup
+                variantLookup,
+                canonicalToVariantIds
         );
 
         // Flatten all elements from the groups into a single list
@@ -141,17 +145,20 @@ public class RequirementsVariabilityExtractor<V extends IVariant, E extends IVar
      */
     private void loadRequirementsAndVariants(Path sourcePath,
                                              Map<String, String> requirementsMap,
-                                             Map<String, Set<String>> reqToVariantsMap) {
+                                             Map<String, Set<String>> reqToVariantsMap,
+                                             Map<String, Map<String, String>> canonicalToVariantIds) {
+        // Lookup map from normalized requirement description to canonical ReqID for cross-ID deduplication
+        Map<String, String> normalizedTextToId = new HashMap<>();
         try {
             if (Files.isDirectory(sourcePath)) {
                 try (Stream<Path> files = Files.list(sourcePath)) {
                     List<Path> variantFiles = files.filter(Files::isRegularFile).sorted().toList();
                     for (Path file : variantFiles) {
-                        extractVariantFiles(file, requirementsMap, reqToVariantsMap);
+                        extractVariantFiles(file, requirementsMap, reqToVariantsMap, normalizedTextToId, canonicalToVariantIds);
                     }
                 }
             } else if (Files.isRegularFile(sourcePath)) {
-                extractVariantFiles(sourcePath, requirementsMap, reqToVariantsMap);
+                extractVariantFiles(sourcePath, requirementsMap, reqToVariantsMap, normalizedTextToId, canonicalToVariantIds);
             }
         } catch (IOException e) {
             System.err.println("Error loading requirements source: " + e.getMessage());
@@ -163,8 +170,10 @@ public class RequirementsVariabilityExtractor<V extends IVariant, E extends IVar
      * requirements and variant associations into the target maps.
      */
     private void extractVariantFiles(Path file,
-                                  Map<String, String> requirementsMap,
-                                  Map<String, Set<String>> reqToVariantsMap) throws IOException {
+                                     Map<String, String> requirementsMap,
+                                     Map<String, Set<String>> reqToVariantsMap,
+                                     Map<String, String> normalizedTextToId,
+                                     Map<String, Map<String, String>> canonicalToVariantIds) throws IOException {
         String fileName = file.getFileName().toString();
         int dotIdx = fileName.lastIndexOf('.');
         String variantName = (dotIdx > 0) ? fileName.substring(0, dotIdx) : fileName;
@@ -178,18 +187,40 @@ public class RequirementsVariabilityExtractor<V extends IVariant, E extends IVar
 
             String rawId = parts[0].trim();
             String text = parts[1].trim();
+            // Deduplicate by normalized requirement description and record each variant's original ReqID
+            String normalizedText = normalizeRequirementText(text);
 
-            if (!requirementsMap.containsKey(rawId)) {
-                requirementsMap.put(rawId, text);
-                reqToVariantsMap.computeIfAbsent(rawId, k -> new LinkedHashSet<>()).add(variantName);
-            } else if (requirementsMap.get(rawId).equals(text)) {
-                reqToVariantsMap.computeIfAbsent(rawId, k -> new LinkedHashSet<>()).add(variantName);
+            if (normalizedTextToId.containsKey(normalizedText)) {
+                String canonicalId = normalizedTextToId.get(normalizedText);
+                reqToVariantsMap.computeIfAbsent(canonicalId, k -> new LinkedHashSet<>()).add(variantName);
+                canonicalToVariantIds.computeIfAbsent(canonicalId, k -> new LinkedHashMap<>())
+                        .put(variantName, rawId);
             } else {
-                String scopedId = variantName + "_" + rawId;
-                requirementsMap.put(scopedId, text);
-                reqToVariantsMap.computeIfAbsent(scopedId, k -> new LinkedHashSet<>()).add(variantName);
+                String finalId = requirementsMap.containsKey(rawId)
+                        ? variantName + "_" + rawId
+                        : rawId;
+                requirementsMap.put(finalId, text);
+                normalizedTextToId.put(normalizedText, finalId);
+                reqToVariantsMap.computeIfAbsent(finalId, k -> new LinkedHashSet<>()).add(variantName);
+                canonicalToVariantIds.computeIfAbsent(finalId, k -> new LinkedHashMap<>())
+                        .put(variantName, rawId);
             }
         }
+    }
+
+    /**
+     * Description: Normalizes requirement text (lowercasing, unifying "ß" to "ss", collapsing whitespace,
+     * and stripping trailing punctuation) to detect duplicate requirements across different ReqIDs.
+     *
+     * @param text The raw requirement description.
+     * @return The normalized canonical string used for duplicate detection.
+     */
+    private String normalizeRequirementText(String text) {
+        return text.toLowerCase()
+                .replace("ß", "ss")
+                .replaceAll("\\s+", " ")
+                .replaceAll("[.!;]+$", "")
+                .trim();
     }
 
     /**

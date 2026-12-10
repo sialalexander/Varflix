@@ -46,7 +46,9 @@ public class RequirementPreprocessor {
             // 5. Generate POS tags for filtered tokens
             String[] tags = getPOSTags(filteredTokens, models.posTagger);
             // 6. Generate lemmas for filtered tokens
-            String[] lemmas = getLemmas(filteredTokens, tags, models.lemmatizer);
+            String[] rawLemmas = getLemmas(filteredTokens, tags, models.lemmatizer);
+            // 7. Sanitize corrupt lemmatizer artifacts (e.g., "abeschloßsn") and normalize German "ß"/"ss" orthography
+            String[] lemmas = sanitizeLemmas(filteredTokens, rawLemmas, lang);
 
             // Combine all results and store
             processedResults.put(reqId, new NLPResult(filteredTokens, tags, lemmas));
@@ -153,5 +155,39 @@ public class RequirementPreprocessor {
      */
     private static String[] getLemmas(String[] tokens, String[] tags, Lemmatizer lemmatizer) {
         return lemmatizer.lemmatize(tokens, tags);
+    }
+
+    /**
+     * Description: Sanitizes generated lemmas by falling back to the lowercased original token
+     * when the lemmatizer emits corrupt character sequences (such as "ßs") and unifying German "ß" to "ss".
+     *
+     * @param tokens    The filtered input tokens.
+     * @param rawLemmas The raw lemmas returned by the OpenNLP lemmatizer.
+     * @param lang      The active processing language.
+     * @return An array of cleaned and orthographically normalized lemmas.
+     */
+    private static String[] sanitizeLemmas(String[] tokens, String[] rawLemmas, Language lang) {
+        String[] cleaned = new String[rawLemmas.length];
+
+        for (int i = 0; i < rawLemmas.length; i++) {
+            String token = (i < tokens.length && tokens[i] != null) ? tokens[i] : "";
+            String lemma = rawLemmas[i];
+
+            boolean isCorrupt = lemma == null
+                    || lemma.isBlank()
+                    || lemma.equalsIgnoreCase("O")
+                    || lemma.contains("ßs")
+                    || lemma.contains("sß");
+
+            String resolved = isCorrupt ? token.toLowerCase() : lemma.toLowerCase();
+
+            if (lang == Language.GERMAN) {
+                resolved = resolved.replace("ß", "ss");
+            }
+
+            cleaned[i] = resolved;
+        }
+
+        return cleaned;
     }
 }

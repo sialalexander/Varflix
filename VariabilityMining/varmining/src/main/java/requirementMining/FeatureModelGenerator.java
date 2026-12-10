@@ -151,13 +151,23 @@ public class FeatureModelGenerator {
     public List<RequirementVariabilityGroup> createVariabilityGroups(ClusterNode featureRoot,
                                                                      Map<String, String> rawRequirements,
                                                                      Map<String, RequirementVariant> variantLookup) {
-        return createVariabilityGroups(featureRoot, rawRequirements, Collections.emptyMap(), variantLookup);
+        return createVariabilityGroups(featureRoot, rawRequirements, Collections.emptyMap(), variantLookup, Collections.emptyMap());
     }
 
+    // Kept 4-argument overload backwards-compatible for isolated tests by delegating with empty source ID map
     public List<RequirementVariabilityGroup> createVariabilityGroups(ClusterNode featureRoot,
                                                                      Map<String, String> rawRequirements,
                                                                      Map<String, NLPResult> nlpResults,
                                                                      Map<String, RequirementVariant> variantLookup) {
+        return createVariabilityGroups(featureRoot, rawRequirements, nlpResults, variantLookup, Collections.emptyMap());
+    }
+
+    // Overloaded createVariabilityGroups accepting canonicalToVariantIds to attach per-variant source ReqIDs
+    public List<RequirementVariabilityGroup> createVariabilityGroups(ClusterNode featureRoot,
+                                                                     Map<String, String> rawRequirements,
+                                                                     Map<String, NLPResult> nlpResults,
+                                                                     Map<String, RequirementVariant> variantLookup,
+                                                                     Map<String, Map<String, String>> canonicalToVariantIds) {
         List<RequirementVariabilityGroup> groups = new ArrayList<>();
 
         for (ClusterNode feature : featureRoot.getChildren()) {
@@ -173,7 +183,12 @@ public class FeatureModelGenerator {
                         ? Arrays.asList(nlp.tags)
                         : Collections.emptyList();
 
-                elements.add(new RequirementVariability(reqId, desc, feature.getFeatureName(), lemmas, posTags));
+                // Pass variant-specific source ReqIDs (e.g., Basic -> REQ-60, Comfort -> REQ-70) for traceability
+                Map<String, String> sourceIds = (canonicalToVariantIds != null)
+                        ? canonicalToVariantIds.getOrDefault(reqId, Collections.emptyMap())
+                        : Collections.emptyMap();
+
+                elements.add(new RequirementVariability(reqId, desc, feature.getFeatureName(), lemmas, posTags, sourceIds));
             }
 
             RequirementVariabilityGroup group = new RequirementVariabilityGroup(

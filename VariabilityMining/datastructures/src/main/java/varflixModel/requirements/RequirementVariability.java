@@ -2,10 +2,8 @@ package varflixModel.requirements;
 
 import varflixModel.IVariability;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class RequirementVariability implements IVariability {
 
@@ -14,13 +12,15 @@ public class RequirementVariability implements IVariability {
     private String featureName;
     private List<String> lemmas;
     private List<String> posTags;
+    // Stores variant-specific original ReqIDs for traceability (e.g., {"Basic": "REQ-60", "Comfort": "REQ-70"})
+    private Map<String, String> variantSourceIds;
 
     public RequirementVariability(String requirementId, String description) {
-        this(requirementId, description, null, Collections.emptyList(), Collections.emptyList());
+        this(requirementId, description, null, Collections.emptyList(), Collections.emptyList(), Collections.emptyMap());
     }
 
     public RequirementVariability(String requirementId, String description, String featureName) {
-        this(requirementId, description, featureName, Collections.emptyList(), Collections.emptyList());
+        this(requirementId, description, featureName, Collections.emptyList(), Collections.emptyList(), Collections.emptyMap());
     }
 
     public RequirementVariability(String requirementId,
@@ -28,11 +28,22 @@ public class RequirementVariability implements IVariability {
                                   String featureName,
                                   List<String> lemmas,
                                   List<String> posTags) {
+        this(requirementId, description, featureName, lemmas, posTags, Collections.emptyMap());
+    }
+
+    // Overloaded constructor accepting per-variant source ReqIDs while keeping existing constructors backwards-compatible
+    public RequirementVariability(String requirementId,
+                                  String description,
+                                  String featureName,
+                                  List<String> lemmas,
+                                  List<String> posTags,
+                                  Map<String, String> variantSourceIds) {
         this.requirementId = requirementId;
         this.description = description;
         this.featureName = featureName;
         this.lemmas = (lemmas != null) ? new ArrayList<>(lemmas) : new ArrayList<>();
         this.posTags = (posTags != null) ? new ArrayList<>(posTags) : new ArrayList<>();
+        this.variantSourceIds = (variantSourceIds != null) ? new LinkedHashMap<>(variantSourceIds) : new LinkedHashMap<>();
     }
 
     @Override
@@ -86,9 +97,39 @@ public class RequirementVariability implements IVariability {
         this.posTags = (posTags != null) ? new ArrayList<>(posTags) : new ArrayList<>();
     }
 
+    // Traceability accessors for variant-specific original ReqIDs
+    public Optional<String> getSourceIdForVariant(String variantName) {
+        return Optional.ofNullable(variantSourceIds.get(variantName));
+    }
+
+    public Map<String, String> getVariantSourceIds() {
+        return Collections.unmodifiableMap(variantSourceIds);
+    }
+
+    public void setVariantSourceIds(Map<String, String> variantSourceIds) {
+        this.variantSourceIds = (variantSourceIds != null) ? new LinkedHashMap<>(variantSourceIds) : new LinkedHashMap<>();
+    }
+
+    // Returns true if this element merged duplicate requirements with different original ReqIDs across variants
+    public boolean hasMergedIds() {
+        return new HashSet<>(variantSourceIds.values()).size() > 1;
+    }
+
+    // Formats the canonical ID together with variant-specific source IDs only when distinct IDs were merged
+    public String getTraceabilityDisplay() {
+        if (!hasMergedIds()) {
+            return requirementId;
+        }
+        String mapping = variantSourceIds.entrySet().stream()
+                .map(e -> e.getKey() + ": " + e.getValue())
+                .collect(Collectors.joining(", "));
+        return requirementId + " (" + mapping + ")";
+    }
+
     @Override
     public String toString() {
-        return requirementId + ": " + description;
+        // Displays per-variant ID mapping automatically when duplicate texts with different IDs were merged
+        return getTraceabilityDisplay() + ": " + description;
     }
 
     @Override
